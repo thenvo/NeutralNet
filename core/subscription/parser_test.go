@@ -2,8 +2,8 @@ package subscription
 
 import (
 	"encoding/base64"
-	"testing"
 	"strings"
+	"testing"
 )
 
 func TestParseURIList(t *testing.T) {
