@@ -114,3 +114,19 @@ func TestStartRejectsUnknownCore(t *testing.T) {
 		t.Fatalf("expected 400, got %d", response.StatusCode)
 	}
 }
+
+func TestVersionReturnsNotImplementedForAdapterWithoutCapability(t *testing.T) {
+	server, _, token := newTestServer(t)
+	defer server.Close()
+
+	request, _ := http.NewRequest(http.MethodGet, server.URL+"/api/v1/core/version?core=fake", nil)
+	request.Header.Set("Authorization", "Bearer "+token)
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusNotImplemented {
+		t.Fatalf("expected 501, got %d", response.StatusCode)
+	}
+}
