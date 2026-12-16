@@ -90,3 +90,6 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CON
 ## License
 
 The project-wide license has not yet been finalized. Third-party components retain their own licenses. See [NOTICE](NOTICE). A license audit is required before publishing a stable release.
+
+
+Subscription import and node health APIs are documented in [Subscriptions and Nodes](docs/development/subscriptions-and-nodes.md).
