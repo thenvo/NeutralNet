@@ -56,7 +56,7 @@ func main() {
 	}
 
 	api := controlapi.New(manager, os.Getenv("NEUTRALNET_API_TOKEN"), map[string]controlapi.CoreConfig{
-		"mihomo": {Adapter: mihomoAdapter, Binary: mihomoBinary, Config: mihomoConfig},
+		"mihomo":   {Adapter: mihomoAdapter, Binary: mihomoBinary, Config: mihomoConfig},
 		"sing-box": {Adapter: singboxAdapter, Binary: singboxBinary, Config: singboxConfig},
 	})
 	api.SetConfigStore(configStore)
@@ -77,54 +77,81 @@ func main() {
 	go func() {
 		log.Printf("NeutralNet development service listening on %s", addr)
 		err := server.ListenAndServe()
-		if err != nil && !errors.Is(err, http.ErrServerClosed) { serverErr <- err }
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErr <- err
+		}
 		close(serverErr)
 	}()
 
 	select {
 	case <-ctx.Done():
 	case err := <-serverErr:
-		if err != nil { log.Printf("HTTP server failed: %v", err) }
+		if err != nil {
+			log.Printf("HTTP server failed: %v", err)
+		}
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := server.Shutdown(shutdownCtx); err != nil { log.Printf("graceful HTTP shutdown failed: %v", err) }
-	if err := manager.Stop(shutdownCtx); err != nil { log.Printf("proxy core shutdown failed: %v", err) }
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("graceful HTTP shutdown failed: %v", err)
+	}
+	if err := manager.Stop(shutdownCtx); err != nil {
+		log.Printf("proxy core shutdown failed: %v", err)
+	}
 }
 
 // initializeManagedConfig migrates an operator-provided config into managed
 // storage on first startup, then returns the path used by the process manager.
 func initializeManagedConfig(store *configstore.Manager, name string, adapter engine.Adapter, binaryPath, sourcePath string) (string, error) {
 	activePath, err := store.ActivePath(name)
-	if err != nil { return "", err }
-	if _, err := store.Load(name); err == nil { return activePath, nil
-	} else if !errors.Is(err, os.ErrNotExist) { return "", err }
+	if err != nil {
+		return "", err
+	}
+	if _, err := store.Load(name); err == nil {
+		return activePath, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
 
 	sourcePath = strings.TrimSpace(sourcePath)
-	if sourcePath == "" { return activePath, nil }
-	if binaryPath == "" { return "", errors.New("core binary path is required to validate the initial config") }
+	if sourcePath == "" {
+		return activePath, nil
+	}
+	if binaryPath == "" {
+		return "", errors.New("core binary path is required to validate the initial config")
+	}
 	content, err := os.ReadFile(sourcePath)
-	if err != nil { return "", err }
+	if err != nil {
+		return "", err
+	}
 	validator := func(path string) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		return adapter.Validate(ctx, binaryPath, path)
 	}
-	if _, err := store.Save(name, content, validator); err != nil { return "", err }
+	if _, err := store.Save(name, content, validator); err != nil {
+		return "", err
+	}
 	return activePath, nil
 }
 
 func envOrDefault(key, fallback string) string {
 	value := strings.TrimSpace(os.Getenv(key))
-	if value == "" { return fallback }
+	if value == "" {
+		return fallback
+	}
 	return value
 }
 
 func requireLoopbackAddress(addr string) error {
 	host, _, err := net.SplitHostPort(addr)
-	if err != nil { return err }
-	if strings.EqualFold(host, "localhost") { return nil }
+	if err != nil {
+		return err
+	}
+	if strings.EqualFold(host, "localhost") {
+		return nil
+	}
 	ip := net.ParseIP(host)
 	if ip == nil || !ip.IsLoopback() {
 		return errors.New("NeutralNet control API must bind to a loopback address")
