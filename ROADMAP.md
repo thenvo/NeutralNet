@@ -26,7 +26,9 @@ This roadmap describes intentions, not completed functionality. Milestones may c
 - [x] Create timestamped backups before replacement.
 - [x] Restore a backup through validation and a reversible replacement.
 - [x] Add tests for invalid config rejection, backup, restore, and path validation.
-- [ ] Expose authenticated config read/write/backup/restore API routes.
+- [x] Expose authenticated config read/write/validate/backup/restore API routes.
+- [x] Route core process startup through managed config paths and migrate validated initial configs.
+- [ ] Add versioned config schemas and secret redaction.
 - [ ] Add versioned config schemas and secret redaction.
 - [ ] Add backup retention and crash-recovery behavior.
 
