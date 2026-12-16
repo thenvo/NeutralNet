@@ -29,7 +29,9 @@ This roadmap describes intentions, not completed functionality. Milestones may c
 - [x] Expose authenticated config read/write/validate/backup/restore API routes.
 - [x] Route core process startup through managed config paths and migrate validated initial configs.
 - [x] Add the first versioned engine-neutral config schema and basic Mihomo/sing-box renderers.
-- [ ] Add schema-level secret redaction and encrypted credential storage.
+- [x] Add diagnostic-copy redaction for UUIDs, usernames, and passwords.
+- [x] Add value-free model diff paths and authenticated render/diff API routes.
+- [ ] Add encrypted credential storage backed by an OS credential vault.
 - [ ] Add backup retention and crash-recovery behavior.
 
 ## 0.3.0 — Configuration and subscriptions
