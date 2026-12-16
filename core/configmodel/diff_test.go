@@ -11,7 +11,9 @@ func TestDiffReportsPathsWithoutValues(t *testing.T) {
 	after.Outbounds[0].Password = "super-secret"
 	after.MixedPort = 7891
 	paths, err := Diff(before, after)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := []string{"/mixed_port", "/outbounds"}
 	if !reflect.DeepEqual(paths, want) {
 		t.Fatalf("unexpected diff paths: %#v", paths)
