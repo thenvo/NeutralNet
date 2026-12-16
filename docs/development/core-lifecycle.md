@@ -30,7 +30,11 @@ CLI flags can vary by upstream release. Keep adapter behavior covered by integra
 3. Runs the adapter's native config validation before process launch.
 4. Starts the real foreground process and captures stdout/stderr through the configured writer.
 5. Tracks core name, PID, start/exit timestamps, and unexpected exit errors.
-6. Requests graceful shutdown with an interrupt and force-kills the process if the caller's stop context expires.
+6. Preserves validation and launch failures in the reported state.
+7. Marks unexpected process exits as `failed` and retains the process error.
+8. Requests graceful shutdown with an interrupt and force-kills the process if the caller's stop context expires.
+
+A failed process is no longer considered active, so an operator can attempt a new start after reviewing the failure. Automatic restart is not enabled.
 
 The manager does not modify system proxy settings, routes, DNS, firewall rules, or TUN interfaces.
 
@@ -39,6 +43,7 @@ The manager does not modify system proxy settings, routes, DNS, firewall rules, 
 The manager is wired to the authenticated loopback API. See [Control API](control-api.md) for setup and endpoint details.
 
 - `GET /api/v1/core/status`
+- `GET /api/v1/core/version`
 - `POST /api/v1/core/start`
 - `POST /api/v1/core/stop`
 
@@ -49,7 +54,7 @@ The API selects only preconfigured core binaries and config paths; callers canno
 - Core binaries must be installed and supplied by the operator. Download, signature verification, and version pinning are not implemented.
 - Native validation and startup have not yet been tested against pinned Mihomo and sing-box release binaries in CI.
 - The current manager allows one active core process at a time.
-- Log retention, rotation, structured log parsing, crash-restart policy, token rotation, audit logging, and rate limiting are not implemented.
+- Automatic crash recovery, restart backoff, log retention/rotation, structured log parsing, token rotation, audit logging, and rate limiting are not implemented.
 - Cross-platform integration tests with actual proxy cores remain required before a public beta.
 
 ## Tests
