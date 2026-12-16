@@ -33,8 +33,8 @@ func (h *Handler) RegisterNodeRoutes(mux *http.ServeMux, manager *node.Manager) 
 		records := manager.Import(nodes)
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, map[string]any{
-			"imported": len(records),
-			"nodes": records,
+			"imported":              len(records),
+			"nodes":                 records,
 			"credentials_persisted": false,
 		})
 	})))
@@ -49,8 +49,8 @@ func (h *Handler) RegisterNodeRoutes(mux *http.ServeMux, manager *node.Manager) 
 		writeJSON(w, http.StatusOK, map[string]any{
 			"checked_at": time.Now().UTC(),
 			"check_type": "tcp_reachability",
-			"note": "TCP reachability does not verify proxy authentication, TLS negotiation, or end-to-end proxy usability.",
-			"nodes": results,
+			"note":       "TCP reachability does not verify proxy authentication, TLS negotiation, or end-to-end proxy usability.",
+			"nodes":      results,
 		})
 	})))
 }
