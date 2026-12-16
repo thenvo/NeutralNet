@@ -8,6 +8,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -208,13 +210,18 @@ func (h *Handler) validateConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Validate via the native core validator without changing active files.
-	tempStore, err := configstore.NewTempValidator()
-	_ = tempStore
+	tempDir, err := os.MkdirTemp("", "neutralnet-config-validate-*")
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "unable to prepare config validation")
 		return
 	}
-	if err := tempStore.Validate([]byte(request.Content), validator); err != nil {
+	defer os.RemoveAll(tempDir)
+	tempPath := filepath.Join(tempDir, "config.yaml")
+	if err := os.WriteFile(tempPath, []byte(request.Content), 0o600); err != nil {
+		writeError(w, http.StatusInternalServerError, "unable to prepare config validation")
+		return
+	}
+	if err := validator(tempPath); err != nil {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
