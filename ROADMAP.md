@@ -35,8 +35,10 @@ This roadmap describes intentions, not completed functionality. Milestones may c
 - [ ] Add backup retention and crash-recovery behavior.
 
 ## 0.3.0 — Configuration and subscriptions
-- [ ] Add subscription parsing with secret redaction.
-- [ ] Add node inventory and health checks.
+- [x] Add common proxy subscription URI parsing with request and node-count limits.
+- [x] Add authenticated in-memory node inventory APIs with credential redaction.
+- [x] Add bounded TCP reachability checks with explicit diagnostic limitations.
+- [ ] Add OS credential-vault integration and safe subscription URL refresh.
 
 ## 0.4.0 — LocaleGuard and browser policies
 - [ ] Detect OS display language, regional formats, and timezone.
