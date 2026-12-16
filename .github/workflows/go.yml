@@ -17,10 +17,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - name: Format check
         run: |
-          test -z "$(gofmt -l ./cmd ./core ./engine)"
+          unformatted="$(gofmt -l ./cmd ./core ./engine)"
+          if [ -n "$unformatted" ]; then
+            echo "These Go files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
       - name: Vet
         run: go vet ./...
       - name: Test
