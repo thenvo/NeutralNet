@@ -154,8 +154,12 @@ func (m Model) ToMihomo() ([]byte, error) {
 		if outbound.Type == "direct" || outbound.Type == "block" {
 			continue
 		}
+		proxyType := outbound.Type
+		if proxyType == "socks" {
+			proxyType = "socks5"
+		}
 		proxy := map[string]any{
-			"name": outbound.Tag, "type": outbound.Type,
+			"name": outbound.Tag, "type": proxyType,
 			"server": outbound.Server, "port": outbound.ServerPort,
 		}
 		switch outbound.Type {
@@ -188,24 +192,13 @@ func (m Model) ToMihomo() ([]byte, error) {
 	rules := make([]string, 0, len(m.Rules)+1)
 	for _, rule := range m.Rules {
 		for _, domain := range rule.DomainSuffix {
-			rules = append(rules, "DOMAIN-SUFFIX,"+domain+","+rule.Outbound)
+			rules = append(rules, "DOMAIN-SUFFIX,"+domain+","+mihomoTarget(m, rule.Outbound))
 		}
 		for _, cidr := range rule.IPCIDR {
-			rules = append(rules, "IP-CIDR,"+cidr+","+rule.Outbound+",no-resolve")
+			rules = append(rules, "IP-CIDR,"+cidr+","+mihomoTarget(m, rule.Outbound)+",no-resolve")
 		}
 	}
-	final := m.FinalOutbound
-	for _, outbound := range m.Outbounds {
-		if outbound.Tag == final {
-			if outbound.Type == "direct" {
-				final = "DIRECT"
-			} else if outbound.Type == "block" {
-				final = "REJECT"
-			}
-			break
-		}
-	}
-	rules = append(rules, "MATCH,"+final)
+	rules = append(rules, "MATCH,"+mihomoTarget(m, m.FinalOutbound))
 	config := map[string]any{
 		"mixed-port": m.MixedPort,
 		"allow-lan": m.AllowLAN,
@@ -304,4 +297,23 @@ func normalizeLogLevel(level string) string {
 	default:
 		return strings.ToLower(level)
 	}
+}
+
+
+// mihomoTarget maps NeutralNet's built-in outbound types to Mihomo keywords.
+func mihomoTarget(m Model, tag string) string {
+	for _, outbound := range m.Outbounds {
+		if outbound.Tag != tag {
+			continue
+		}
+		switch outbound.Type {
+		case "direct":
+			return "DIRECT"
+		case "block":
+			return "REJECT"
+		default:
+			return tag
+		}
+	}
+	return tag
 }
