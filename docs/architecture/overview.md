@@ -25,4 +25,6 @@ Applications and websites may choose language using IP geolocation, account regi
 
 ## Current implementation
 
-The initial Go service exposes only a development health endpoint. Proxy process management, desktop UI, Rust networking, and the modules above are not implemented in this scaffold yet.
+The Go code includes a core adapter contract, Mihomo and sing-box CLI adapters, and a process manager that checks config-file presence and size, invokes native core validation, starts/stops a real child process, captures stdout/stderr, and tracks PID and exit state. Lifecycle operations are currently library-level only and are not exposed through the HTTP API.
+
+The manager currently supports one active core process. Actual integration against pinned upstream core binaries remains pending. The HTTP service exposes only a development health endpoint. Desktop UI, Rust networking, and the remaining modules are not implemented yet.
