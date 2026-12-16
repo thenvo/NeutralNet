@@ -28,7 +28,9 @@ func TestSchemaRenderAndDiffEndpoints(t *testing.T) {
 		req.Header.Set("Authorization", "Bearer schema-token")
 		req.Header.Set("Content-Type", "application/json")
 		resp, err := http.DefaultClient.Do(req)
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		return resp
 	}
 	model := `{"schema_version":1,"outbounds":[{"tag":"local","type":"direct"}],"final_outbound":"local"}`
