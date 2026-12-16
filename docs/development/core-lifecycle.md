@@ -34,13 +34,22 @@ CLI flags can vary by upstream release. Keep adapter behavior covered by integra
 
 The manager does not modify system proxy settings, routes, DNS, firewall rules, or TUN interfaces.
 
+## Local HTTP API
+
+The manager is wired to the authenticated loopback API. See [Control API](control-api.md) for setup and endpoint details.
+
+- `GET /api/v1/core/status`
+- `POST /api/v1/core/start`
+- `POST /api/v1/core/stop`
+
+The API selects only preconfigured core binaries and config paths; callers cannot submit executable paths. A bearer token is mandatory.
+
 ## Current limitations
 
-- The manager is a Go package; it is not yet exposed through the HTTP API or desktop UI.
-- Core binaries must be installed and supplied by the caller. Binary download, signature verification, and version pinning are not implemented.
+- Core binaries must be installed and supplied by the operator. Download, signature verification, and version pinning are not implemented.
 - Native validation and startup have not yet been tested against pinned Mihomo and sing-box release binaries in CI.
 - The current manager allows one active core process at a time.
-- Log retention, rotation, structured log parsing, and crash-restart policy are not implemented.
+- Log retention, rotation, structured log parsing, crash-restart policy, token rotation, audit logging, and rate limiting are not implemented.
 - Cross-platform integration tests with actual proxy cores remain required before a public beta.
 
 ## Tests
@@ -51,4 +60,4 @@ Run:
 go test -race ./...
 ```
 
-The process manager tests use a helper subprocess and do not require proxy-core binaries or change host networking.
+The process manager and API tests use helper subprocesses and do not require proxy-core binaries or change host networking.
