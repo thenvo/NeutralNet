@@ -1,0 +1,27 @@
+# Go
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Rust
+/target/
+
+# Qt / CMake
+/build/
+/cmake-build-*/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.log
