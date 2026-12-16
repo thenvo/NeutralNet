@@ -9,13 +9,13 @@ import (
 func sampleModel() Model {
 	return Model{
 		SchemaVersion: SchemaVersion,
-		MixedPort: 7890,
-		Listen: "127.0.0.1",
+		MixedPort:     7890,
+		Listen:        "127.0.0.1",
 		Outbounds: []Outbound{
 			{Tag: "proxy-a", Type: "vless", Server: "edge.example.com", ServerPort: 443, UUID: "00000000-0000-4000-8000-000000000000", TLS: &TLS{Enabled: true, ServerName: "edge.example.com"}},
 			{Tag: "direct", Type: "direct"},
 		},
-		Rules: []RouteRule{{DomainSuffix: []string{"example.org"}, Outbound: "proxy-a"}},
+		Rules:         []RouteRule{{DomainSuffix: []string{"example.org"}, Outbound: "proxy-a"}},
 		FinalOutbound: "direct",
 	}
 }
