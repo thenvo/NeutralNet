@@ -16,7 +16,7 @@ import (
 
 type fakeAdapter struct{}
 
-func (fakeAdapter) Name() string { return "fake" }
+func (fakeAdapter) Name() string                                   { return "fake" }
 func (fakeAdapter) Validate(context.Context, string, string) error { return nil }
 func (fakeAdapter) Command(_ context.Context, _, _ string) *exec.Cmd {
 	cmd := exec.Command(os.Args[0], "-test.run=TestControlAPIHelperProcess")
