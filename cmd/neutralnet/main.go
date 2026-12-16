@@ -7,11 +7,13 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"os/signal"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/thenvo/NeutralNet/core/configstore"
 	"github.com/thenvo/NeutralNet/core/controlapi"
 	"github.com/thenvo/NeutralNet/core/health"
 	"github.com/thenvo/NeutralNet/core/process"
@@ -26,6 +28,19 @@ func main() {
 	}
 
 	manager := process.NewManager(os.Stderr)
+	configRoot := strings.TrimSpace(os.Getenv("NEUTRALNET_CONFIG_DIR"))
+	if configRoot == "" {
+		userConfigDir, err := os.UserConfigDir()
+		if err != nil {
+			log.Fatalf("resolve user config directory: %v", err)
+		}
+		configRoot = filepath.Join(userConfigDir, "NeutralNet", "configs")
+	}
+	configStore, err := configstore.New(configRoot)
+	if err != nil {
+		log.Fatalf("initialize configuration storage: %v", err)
+	}
+
 	api := controlapi.New(manager, os.Getenv("NEUTRALNET_API_TOKEN"), map[string]controlapi.CoreConfig{
 		"mihomo": {
 			Adapter: mihomo.Adapter{},
@@ -38,6 +53,7 @@ func main() {
 			Config:  os.Getenv("NEUTRALNET_SINGBOX_CONFIG"),
 		},
 	})
+	api.SetConfigStore(configStore)
 
 	mux := http.NewServeMux()
 	health.RegisterRoutes(mux)
