@@ -12,6 +12,8 @@ import (
 	"strings"
 )
 
+const maxNodes = 500
+
 type Node struct {
 	Name       string
 	Protocol   string
@@ -36,6 +38,9 @@ func Parse(payload string) ([]Node, error) {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
+		}
+		if len(nodes) >= maxNodes {
+			return nil, fmt.Errorf("subscription exceeds the %d-node limit", maxNodes)
 		}
 		var node Node
 		var parseErr error
@@ -91,49 +96,53 @@ func parseShadowsocks(raw string) (Node, error) {
 	if err != nil {
 		return Node{}, err
 	}
-	encoded := u.User.Username()
 	var method, password, hostport string
-	if strings.Contains(encoded, ":") {
-		method, password, _ = strings.Cut(encoded, ":")
-		hostport = u.Host
+	if u.User == nil {
+		return Node{}, errors.New("Shadowsocks URI requires user information")
+	}
+	if plainPassword, ok := u.User.Password(); ok {
+		method, password, hostport = u.User.Username(), plainPassword, u.Host
 	} else {
-		decoded, decodeErr := decodeBase64Part(encoded)
+		decoded, decodeErr := decodeBase64Part(u.User.Username())
 		if decodeErr != nil {
 			return Node{}, errors.New("invalid Shadowsocks user information")
 		}
-		userInfo, host, found := strings.Cut(decoded, "@")
-		if !found {
-			// SIP002 may place the base64 userinfo before @host in URL authority.
-			return Node{}, errors.New("Shadowsocks URI must include method, password, and server")
+		userInfo, embeddedHost, found := strings.Cut(decoded, "@")
+		if found {
+			hostport = embeddedHost
+		} else {
+			hostport = u.Host
 		}
-		method, password, _ = strings.Cut(userInfo, ":")
-		hostport = host
-	}
-	if hostport == "" {
-		hostport = u.Host
+		method, password, found = strings.Cut(userInfo, ":")
+		if !found {
+			return Node{}, errors.New("Shadowsocks user information must contain method and password")
+		}
 	}
 	host, port, err := splitHostPort(hostport)
 	if err != nil {
 		return Node{}, err
 	}
-	name, _ := url.QueryUnescape(strings.TrimPrefix(u.Fragment, "name="))
+	name, _ := url.QueryUnescape(u.Fragment)
 	return Node{Name: name, Protocol: "shadowsocks", Server: host, ServerPort: port, Method: method, Password: password}, nil
 }
 
 func parseVMess(raw string) (Node, error) {
 	encoded := strings.TrimPrefix(raw, "vmess://")
+	if fragment := strings.IndexByte(encoded, '#'); fragment >= 0 {
+		encoded = encoded[:fragment]
+	}
 	decoded, err := decodeBase64Part(encoded)
 	if err != nil {
 		return Node{}, errors.New("invalid VMess base64 payload")
 	}
 	var value struct {
-		Name string `json:"ps"`
-		Address string `json:"add"`
-		Port json.Number `json:"port"`
-		ID string `json:"id"`
-		TLS string `json:"tls"`
-		SNI string `json:"sni"`
-		Host string `json:"host"`
+		Name    string      `json:"ps"`
+		Address string      `json:"add"`
+		Port    json.Number `json:"port"`
+		ID      string      `json:"id"`
+		TLS     string      `json:"tls"`
+		SNI     string      `json:"sni"`
+		Host    string      `json:"host"`
 	}
 	decoder := json.NewDecoder(strings.NewReader(decoded))
 	decoder.UseNumber()
