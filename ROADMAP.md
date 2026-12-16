@@ -20,8 +20,17 @@ This roadmap describes intentions, not completed functionality. Milestones may c
 - [x] Detect installed Mihomo and sing-box versions through bounded CLI calls.
 - [x] Expose core version detection through the authenticated local API.
 
+## 0.2.2 — Configuration foundation
+- [x] Add atomic active-config storage for Mihomo and sing-box.
+- [x] Validate candidate configs before replacing active files.
+- [x] Create timestamped backups before replacement.
+- [x] Restore a backup through validation and a reversible replacement.
+- [x] Add tests for invalid config rejection, backup, restore, and path validation.
+- [ ] Expose authenticated config read/write/backup/restore API routes.
+- [ ] Add versioned config schemas and secret redaction.
+- [ ] Add backup retention and crash-recovery behavior.
+
 ## 0.3.0 — Configuration and subscriptions
-- [ ] Define versioned configuration schemas.
 - [ ] Add subscription parsing with secret redaction.
 - [ ] Add node inventory and health checks.
 
