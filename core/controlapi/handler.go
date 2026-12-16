@@ -47,6 +47,7 @@ func New(manager *process.Manager, token string, cores map[string]CoreConfig) *H
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/core/status", h.authenticate(http.HandlerFunc(h.status)))
+	mux.Handle("GET /api/v1/core/version", h.authenticate(http.HandlerFunc(h.version)))
 	mux.Handle("POST /api/v1/core/start", h.authenticate(http.HandlerFunc(h.start)))
 	mux.Handle("POST /api/v1/core/stop", h.authenticate(http.HandlerFunc(h.stop)))
 }
@@ -70,6 +71,28 @@ func (h *Handler) authenticate(next http.Handler) http.Handler {
 
 func (h *Handler) status(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, h.manager.State())
+}
+
+func (h *Handler) version(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimSpace(r.URL.Query().Get("core"))
+	config, ok := h.cores[name]
+	if !ok || config.Adapter == nil || config.Binary == "" {
+		writeError(w, http.StatusBadRequest, "requested core is not configured")
+		return
+	}
+	provider, ok := config.Adapter.(engine.VersionProvider)
+	if !ok {
+		writeError(w, http.StatusNotImplemented, "version detection is not supported by this adapter")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+	defer cancel()
+	version, err := provider.Version(ctx, config.Binary)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"core": name, "version": version})
 }
 
 func (h *Handler) start(w http.ResponseWriter, r *http.Request) {
