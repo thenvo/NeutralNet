@@ -13,17 +13,17 @@ import (
 )
 
 type Record struct {
-	ID         string    `json:"id"`
-	Name       string    `json:"name"`
-	Protocol   string    `json:"protocol"`
-	Server     string    `json:"server"`
-	ServerPort int       `json:"server_port"`
-	TLS        bool      `json:"tls"`
-	ServerName string    `json:"server_name,omitempty"`
-	Reachable  *bool     `json:"reachable,omitempty"`
-	LatencyMS  int64     `json:"latency_ms,omitempty"`
-	CheckedAt  time.Time `json:"checked_at,omitempty"`
-	LastError  string    `json:"last_error,omitempty"`
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Protocol    string    `json:"protocol"`
+	Server      string    `json:"server"`
+	ServerPort  int       `json:"server_port"`
+	TLS         bool      `json:"tls"`
+	ServerName  string    `json:"server_name,omitempty"`
+	Reachable   *bool     `json:"reachable,omitempty"`
+	LatencyMS   int64     `json:"latency_ms,omitempty"`
+	CheckedAt   time.Time `json:"checked_at,omitempty"`
+	LastError   string    `json:"last_error,omitempty"`
 	credentials subscription.Node
 }
 
