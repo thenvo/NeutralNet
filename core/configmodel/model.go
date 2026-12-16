@@ -20,7 +20,7 @@ type Model struct {
 	AllowLAN      bool        `json:"allow_lan,omitempty"`
 	Outbounds     []Outbound  `json:"outbounds"`
 	Rules         []RouteRule `json:"rules,omitempty"`
-	FinalOutbound string       `json:"final_outbound"`
+	FinalOutbound string      `json:"final_outbound"`
 }
 
 type Outbound struct {
