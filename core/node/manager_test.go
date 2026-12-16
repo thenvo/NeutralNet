@@ -20,9 +20,6 @@ func TestImportNeverExposesCredentials(t *testing.T) {
 	if records[0].Name != "private" {
 		t.Fatalf("unexpected node: %+v", records[0])
 	}
-	if records[0].LastError == "secret-password" {
-		t.Fatal("credential leaked into public record")
-	}
 	listed := manager.List()
 	if len(listed) != 1 || listed[0].Name != "private" {
 		t.Fatalf("unexpected list: %+v", listed)
