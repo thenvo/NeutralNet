@@ -7,14 +7,15 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/thenvo/NeutralNet/core/configstore"
 	"github.com/thenvo/NeutralNet/core/controlapi"
+	"github.com/thenvo/NeutralNet/core/engine"
 	"github.com/thenvo/NeutralNet/core/health"
 	"github.com/thenvo/NeutralNet/core/process"
 	"github.com/thenvo/NeutralNet/engine/mihomo"
@@ -41,16 +42,29 @@ func main() {
 		log.Fatalf("initialize configuration storage: %v", err)
 	}
 
+	mihomoAdapter := mihomo.Adapter{}
+	singboxAdapter := singbox.Adapter{}
+	mihomoBinary := strings.TrimSpace(os.Getenv("NEUTRALNET_MIHOMO_BINARY"))
+	singboxBinary := strings.TrimSpace(os.Getenv("NEUTRALNET_SINGBOX_BINARY"))
+	mihomoConfig, err := initializeManagedConfig(configStore, "mihomo", mihomoAdapter, mihomoBinary, os.Getenv("NEUTRALNET_MIHOMO_CONFIG"))
+	if err != nil {
+		log.Fatalf("initialize Mihomo config: %v", err)
+	}
+	singboxConfig, err := initializeManagedConfig(configStore, "sing-box", singboxAdapter, singboxBinary, os.Getenv("NEUTRALNET_SINGBOX_CONFIG"))
+	if err != nil {
+		log.Fatalf("initialize sing-box config: %v", err)
+	}
+
 	api := controlapi.New(manager, os.Getenv("NEUTRALNET_API_TOKEN"), map[string]controlapi.CoreConfig{
 		"mihomo": {
-			Adapter: mihomo.Adapter{},
-			Binary:  os.Getenv("NEUTRALNET_MIHOMO_BINARY"),
-			Config:  os.Getenv("NEUTRALNET_MIHOMO_CONFIG"),
+			Adapter: mihomoAdapter,
+			Binary:  mihomoBinary,
+			Config:  mihomoConfig,
 		},
 		"sing-box": {
-			Adapter: singbox.Adapter{},
-			Binary:  os.Getenv("NEUTRALNET_SINGBOX_BINARY"),
-			Config:  os.Getenv("NEUTRALNET_SINGBOX_CONFIG"),
+			Adapter: singboxAdapter,
+			Binary:  singboxBinary,
+			Config:  singboxConfig,
 		},
 	})
 	api.SetConfigStore(configStore)
@@ -95,6 +109,41 @@ func main() {
 	if err := manager.Stop(shutdownCtx); err != nil {
 		log.Printf("proxy core shutdown failed: %v", err)
 	}
+}
+
+// initializeManagedConfig migrates an operator-provided config into managed
+// storage on first startup, then returns the path used by the process manager.
+func initializeManagedConfig(store *configstore.Manager, name string, adapter engine.Adapter, binaryPath, sourcePath string) (string, error) {
+	activePath, err := store.ActivePath(name)
+	if err != nil {
+		return "", err
+	}
+	if _, err := store.Load(name); err == nil {
+		return activePath, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+
+	sourcePath = strings.TrimSpace(sourcePath)
+	if sourcePath == "" {
+		return activePath, nil
+	}
+	if binaryPath == "" {
+		return "", errors.New("core binary path is required to validate the initial config")
+	}
+	content, err := os.ReadFile(sourcePath)
+	if err != nil {
+		return "", err
+	}
+	validator := func(path string) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return adapter.Validate(ctx, binaryPath, path)
+	}
+	if _, err := store.Save(name, content, validator); err != nil {
+		return "", err
+	}
+	return activePath, nil
 }
 
 func envOrDefault(key, fallback string) string {
