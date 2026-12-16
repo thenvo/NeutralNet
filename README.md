@@ -65,7 +65,7 @@ go run ./cmd/neutralnet
 
 The service listens on `127.0.0.1:17890` by default and exposes `GET /healthz`. This endpoint is for local development only; do not expose the service to an untrusted network.
 
-The Go control plane includes an authenticated loopback API for core status, start, and stop operations. Configure `NEUTRALNET_API_TOKEN` and the selected core binary/config paths before using it. See [Control API](docs/development/control-api.md) and [Core Lifecycle](docs/development/core-lifecycle.md).
+The Go control plane includes an authenticated loopback API for core lifecycle, managed configuration storage, schema rendering, and value-free configuration diffs. Configure `NEUTRALNET_API_TOKEN` and the selected core binary paths before using it. Schema rendering runs the selected native core validator before returning output; rendered configs may contain credentials. See [Control API](docs/development/control-api.md), [Configuration Model](docs/development/configuration-model.md), and [Schema API](docs/development/configuration-schema-api.md).
 
 ## Security principles
 
