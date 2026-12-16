@@ -17,6 +17,7 @@ import (
 	"github.com/thenvo/NeutralNet/core/controlapi"
 	"github.com/thenvo/NeutralNet/core/engine"
 	"github.com/thenvo/NeutralNet/core/health"
+	"github.com/thenvo/NeutralNet/core/node"
 	"github.com/thenvo/NeutralNet/core/process"
 	"github.com/thenvo/NeutralNet/engine/mihomo"
 	"github.com/thenvo/NeutralNet/engine/singbox"
@@ -60,11 +61,13 @@ func main() {
 		"sing-box": {Adapter: singboxAdapter, Binary: singboxBinary, Config: singboxConfig},
 	})
 	api.SetConfigStore(configStore)
+	nodeManager := node.NewManager(3 * time.Second)
 
 	mux := http.NewServeMux()
 	health.RegisterRoutes(mux)
 	api.RegisterRoutes(mux)
 	api.RegisterSchemaRoutes(mux)
+	api.RegisterNodeRoutes(mux, nodeManager)
 
 	server := &http.Server{
 		Addr: addr, Handler: mux,
