@@ -94,7 +94,7 @@ func decodePayload(input string) (string, error) {
 func parseShadowsocks(raw string) (Node, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return Node{}, err
+		return Node{}, errors.New("invalid Shadowsocks URI")
 	}
 	var method, password, hostport string
 	if u.User == nil {
@@ -159,7 +159,7 @@ func parseVMess(raw string) (Node, error) {
 func parseUserInfoURI(raw, protocol string) (Node, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return Node{}, err
+		return Node{}, errors.New("invalid proxy URI")
 	}
 	host, port, err := splitHostPort(u.Host)
 	if err != nil {
@@ -174,7 +174,7 @@ func parseUserInfoURI(raw, protocol string) (Node, error) {
 		}
 	}
 	query := u.Query()
-	node.TLS = strings.EqualFold(query.Get("security"), "tls") || strings.EqualFold(query.Get("security"), "reality") || strings.EqualFold(query.Get("tls"), "true")
+	node.TLS = u.Scheme == "https" || strings.EqualFold(query.Get("security"), "tls") || strings.EqualFold(query.Get("security"), "reality") || strings.EqualFold(query.Get("tls"), "true")
 	node.ServerName = firstNonEmpty(query.Get("sni"), query.Get("servername"))
 	if protocol == "trojan" {
 		node.Password = node.Username
