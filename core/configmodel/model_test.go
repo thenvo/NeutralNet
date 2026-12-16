@@ -66,6 +66,23 @@ func TestValidateRejectsUnsupportedAndInvalidReferences(t *testing.T) {
 	}
 }
 
+func TestMihomoMapsSocksAndRuleTargets(t *testing.T) {
+	model := sampleModel()
+	model.Outbounds = append(model.Outbounds, Outbound{Tag: "local", Type: "direct"})
+	model.Rules = append(model.Rules, RouteRule{DomainSuffix: []string{"local.test"}, Outbound: "local"})
+	model.Outbounds = append(model.Outbounds, Outbound{Tag: "socks-proxy", Type: "socks", Server: "127.0.0.1", ServerPort: 1080})
+	output, err := model.ToMihomo()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(output), "DOMAIN-SUFFIX,local.test,DIRECT") {
+		t.Fatalf("expected direct rule target mapping, got %s", output)
+	}
+	if !strings.Contains(string(output), "socks5") {
+		t.Fatalf("expected socks to map to Mihomo socks5, got %s", output)
+	}
+}
+
 func TestMihomoDirectAndBlockUseBuiltInTargets(t *testing.T) {
 	model := sampleModel()
 	model.Outbounds = append(model.Outbounds, Outbound{Tag: "blocked", Type: "block"})
