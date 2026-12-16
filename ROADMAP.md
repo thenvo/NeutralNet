@@ -9,10 +9,14 @@ This roadmap describes intentions, not completed functionality. Milestones may c
 - [ ] Add baseline CI and dependency/license scanning.
 
 ## 0.2.0 — Core lifecycle
-- [ ] Define a stable proxy-core adapter interface.
-- [ ] Implement process start, stop, status, logs, and graceful cleanup.
-- [ ] Validate generated configurations before launching a core.
-- [ ] Add integration tests using controlled test processes.
+- [x] Define a stable proxy-core adapter interface.
+- [x] Add Mihomo and sing-box CLI adapters.
+- [x] Implement real process start, stop, PID/status tracking, and output capture.
+- [x] Invoke native core configuration validation before process launch.
+- [x] Add process-manager tests using a controlled helper subprocess.
+- [ ] Add integration tests against pinned Mihomo and sing-box binaries.
+- [ ] Expose lifecycle operations through an authenticated local API.
+- [ ] Add process supervision, crash-restart policy, and log rotation.
 
 ## 0.3.0 — Configuration and subscriptions
 - [ ] Define versioned configuration schemas.
