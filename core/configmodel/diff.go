@@ -22,7 +22,9 @@ func Diff(before, after Model) ([]string, error) {
 		return nil, err
 	}
 	bb, err := json.Marshal(after)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	if err := json.Unmarshal(ab, &a); err != nil {
 		return nil, err
 	}
