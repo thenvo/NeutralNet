@@ -2,9 +2,9 @@ name: Go
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           cache: true
       - name: Format check
         run: |
-          test -z "$(gofmt -l ./cmd ./core)"
+          test -z "$(gofmt -l ./cmd ./core ./engine)"
       - name: Vet
         run: go vet ./...
       - name: Test
