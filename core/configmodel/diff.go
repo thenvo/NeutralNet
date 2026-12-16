@@ -18,11 +18,17 @@ func Diff(before, after Model) ([]string, error) {
 	}
 	var a, b any
 	ab, err := json.Marshal(before)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	bb, err := json.Marshal(after)
 	if err != nil { return nil, err }
-	if err := json.Unmarshal(ab, &a); err != nil { return nil, err }
-	if err := json.Unmarshal(bb, &b); err != nil { return nil, err }
+	if err := json.Unmarshal(ab, &a); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(bb, &b); err != nil {
+		return nil, err
+	}
 	paths := make([]string, 0)
 	compareJSON("", a, b, &paths)
 	sort.Strings(paths)
@@ -34,18 +40,27 @@ func compareJSON(path string, a, b any, paths *[]string) {
 	bm, bok := b.(map[string]any)
 	if aok && bok {
 		keys := map[string]struct{}{}
-		for k := range am { keys[k] = struct{}{} }
-		for k := range bm { keys[k] = struct{}{} }
+		for k := range am {
+			keys[k] = struct{}{}
+		}
+		for k := range bm {
+			keys[k] = struct{}{}
+		}
 		for k := range keys {
 			next := path + "/" + strings.ReplaceAll(strings.ReplaceAll(k, "~", "~0"), "/", "~1")
 			av, aexists := am[k]
 			bv, bexists := bm[k]
-			if !aexists || !bexists { *paths = append(*paths, next); continue }
+			if !aexists || !bexists {
+				*paths = append(*paths, next)
+				continue
+			}
 			compareJSON(next, av, bv, paths)
 		}
 		return
 	}
-	if !reflect.DeepEqual(a, b) { *paths = append(*paths, path) }
+	if !reflect.DeepEqual(a, b) {
+		*paths = append(*paths, path)
+	}
 }
 
 // Redacted returns a copy suitable for logs and diagnostics. It must never be
@@ -62,6 +77,8 @@ func (m Model) Redacted() Model {
 }
 
 func redactValue(value string) string {
-	if value == "" { return "" }
+	if value == "" {
+		return ""
+	}
 	return "[REDACTED]"
 }
