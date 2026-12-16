@@ -49,7 +49,7 @@ func NewManager(logs io.Writer) *Manager {
 }
 
 // Start validates the config using the selected core, then starts its real process.
-func (m *Manager) Start(ctx context.Context, adapter engine.Adapter, binaryPath, configPath string) error {
+func (m *Manager) Start(ctx context.Context, adapter engine.Adapter, binaryPath, configPath string) (startErr error) {
 	if adapter == nil {
 		return errors.New("core adapter is required")
 	}
@@ -71,14 +71,19 @@ func (m *Manager) Start(ctx context.Context, adapter engine.Adapter, binaryPath,
 
 	started := false
 	defer func() {
-		if !started {
-			m.mu.Lock()
-			m.starting = false
-			if m.current == nil {
-				m.state = State{Core: adapter.Name(), Status: "stopped"}
-			}
-			m.mu.Unlock()
+		if started {
+			return
 		}
+		m.mu.Lock()
+		m.starting = false
+		if m.current == nil {
+			m.state = State{Core: adapter.Name(), Status: "stopped"}
+			if startErr != nil {
+				m.state.Status = "failed"
+				m.state.LastError = startErr.Error()
+			}
+		}
+		m.mu.Unlock()
 	}()
 
 	if err := adapter.Validate(ctx, binaryPath, configPath); err != nil {
@@ -171,13 +176,8 @@ func (m *Manager) wait(p *managedProcess, coreName string) {
 	m.state.PID = 0
 	m.state.ExitedAt = &now
 	if err != nil && !p.stopping {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
-			m.state.Status = "failed"
-			m.state.LastError = exitErr.Error()
-		} else {
-			m.state.LastError = err.Error()
-		}
+		m.state.Status = "failed"
+		m.state.LastError = err.Error()
 	}
 	m.mu.Unlock()
 	close(p.done)
