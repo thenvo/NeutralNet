@@ -42,7 +42,9 @@ func (h *Handler) renderSchema(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, ok := h.configName(w, request.Core)
-	if !ok { return }
+	if !ok {
+		return
+	}
 
 	var model configmodel.Model
 	modelDecoder := json.NewDecoder(bytes.NewReader(request.Model))
@@ -113,8 +115,8 @@ func (h *Handler) diffSchema(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, map[string]any{
-		"changed_paths": paths,
+		"changed_paths":  paths,
 		"values_omitted": true,
-		"note": strings.TrimSpace("Secret values are never included in diff responses."),
+		"note":           "Secret values are never included in diff responses.",
 	})
 }
