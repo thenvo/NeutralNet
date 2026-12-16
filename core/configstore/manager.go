@@ -235,7 +235,6 @@ func (m *Manager) backupDir(core string) (string, error) {
 	return filepath.Join(dir, "backups"), nil
 }
 
-
 // ActivePath returns the managed config path for a supported core.
 func (m *Manager) ActivePath(core string) (string, error) {
 	return m.configPath(core)
