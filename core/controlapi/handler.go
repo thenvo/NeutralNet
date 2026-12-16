@@ -1,4 +1,4 @@
-// Package controlapi exposes the local, authenticated core lifecycle API.
+// Package controlapi exposes the local, authenticated core and configuration API.
 package controlapi
 
 import (
@@ -11,11 +11,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/thenvo/NeutralNet/core/configstore"
 	"github.com/thenvo/NeutralNet/core/engine"
 	"github.com/thenvo/NeutralNet/core/process"
 )
 
-const maxRequestBody = 8 * 1024
+const (
+	maxRequestBody = 8 * 1024
+	maxConfigBody  = 1024 * 1024
+)
 
 type CoreConfig struct {
 	Adapter engine.Adapter
@@ -24,9 +28,10 @@ type CoreConfig struct {
 }
 
 type Handler struct {
-	manager *process.Manager
-	token   string
-	cores   map[string]CoreConfig
+	manager     *process.Manager
+	token       string
+	cores       map[string]CoreConfig
+	configStore *configstore.Manager
 }
 
 type errorResponse struct {
@@ -37,6 +42,16 @@ type startRequest struct {
 	Core string `json:"core"`
 }
 
+type configRequest struct {
+	Core    string `json:"core"`
+	Content string `json:"content"`
+}
+
+type restoreRequest struct {
+	Core     string `json:"core"`
+	BackupID string `json:"backup_id"`
+}
+
 func New(manager *process.Manager, token string, cores map[string]CoreConfig) *Handler {
 	copied := make(map[string]CoreConfig, len(cores))
 	for name, config := range cores {
@@ -45,11 +60,22 @@ func New(manager *process.Manager, token string, cores map[string]CoreConfig) *H
 	return &Handler{manager: manager, token: token, cores: copied}
 }
 
+// SetConfigStore enables configuration management routes. The store must use
+// an application-owned directory that is not writable by untrusted users.
+func (h *Handler) SetConfigStore(store *configstore.Manager) {
+	h.configStore = store
+}
+
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/core/status", h.authenticate(http.HandlerFunc(h.status)))
 	mux.Handle("GET /api/v1/core/version", h.authenticate(http.HandlerFunc(h.version)))
 	mux.Handle("POST /api/v1/core/start", h.authenticate(http.HandlerFunc(h.start)))
 	mux.Handle("POST /api/v1/core/stop", h.authenticate(http.HandlerFunc(h.stop)))
+	mux.Handle("GET /api/v1/config", h.authenticate(http.HandlerFunc(h.getConfig)))
+	mux.Handle("PUT /api/v1/config", h.authenticate(http.HandlerFunc(h.putConfig)))
+	mux.Handle("POST /api/v1/config/validate", h.authenticate(http.HandlerFunc(h.validateConfig)))
+	mux.Handle("GET /api/v1/config/backups", h.authenticate(http.HandlerFunc(h.listConfigBackups)))
+	mux.Handle("POST /api/v1/config/restore", h.authenticate(http.HandlerFunc(h.restoreConfig)))
 }
 
 func (h *Handler) authenticate(next http.Handler) http.Handler {
@@ -101,12 +127,8 @@ func (h *Handler) start(w http.ResponseWriter, r *http.Request) {
 	decoder.DisallowUnknownFields()
 
 	var request startRequest
-	if err := decoder.Decode(&request); err != nil {
+	if err := decodeOne(decoder, &request); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON request")
-		return
-	}
-	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		writeError(w, http.StatusBadRequest, "request must contain one JSON object")
 		return
 	}
 
@@ -131,6 +153,182 @@ func (h *Handler) stop(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, h.manager.State())
+}
+
+func (h *Handler) getConfig(w http.ResponseWriter, r *http.Request) {
+	if !h.requireConfigStore(w) {
+		return
+	}
+	name, ok := h.configName(w, r.URL.Query().Get("core"))
+	if !ok {
+		return
+	}
+	content, err := h.configStore.Load(name)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "active config not found")
+		return
+	}
+	// Configs may contain credentials. This endpoint is authenticated and
+	// intentionally returns the raw content only to the local API client.
+	writeJSON(w, http.StatusOK, map[string]string{"core": name, "content": string(content)})
+}
+
+func (h *Handler) putConfig(w http.ResponseWriter, r *http.Request) {
+	request, ok := h.decodeConfigRequest(w, r)
+	if !ok {
+		return
+	}
+	name, ok := h.configName(w, request.Core)
+	if !ok {
+		return
+	}
+	validator, ok := h.validator(w, name)
+	if !ok {
+		return
+	}
+	backupID, err := h.configStore.Save(name, []byte(request.Content), validator)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"core": name, "backup_id": backupID, "status": "saved"})
+}
+
+func (h *Handler) validateConfig(w http.ResponseWriter, r *http.Request) {
+	request, ok := h.decodeConfigRequest(w, r)
+	if !ok {
+		return
+	}
+	name, ok := h.configName(w, request.Core)
+	if !ok {
+		return
+	}
+	validator, ok := h.validator(w, name)
+	if !ok {
+		return
+	}
+	// Validate via the native core validator without changing active files.
+	tempStore, err := configstore.NewTempValidator()
+	_ = tempStore
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "unable to prepare config validation")
+		return
+	}
+	if err := tempStore.Validate([]byte(request.Content), validator); err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"core": name, "status": "valid"})
+}
+
+func (h *Handler) listConfigBackups(w http.ResponseWriter, r *http.Request) {
+	if !h.requireConfigStore(w) {
+		return
+	}
+	name, ok := h.configName(w, r.URL.Query().Get("core"))
+	if !ok {
+		return
+	}
+	backups, err := h.configStore.ListBackups(name)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "unable to list config backups")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"core": name, "backups": backups})
+}
+
+func (h *Handler) restoreConfig(w http.ResponseWriter, r *http.Request) {
+	if !h.requireConfigStore(w) {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBody)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	var request restoreRequest
+	if err := decodeOne(decoder, &request); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON request")
+		return
+	}
+	name, ok := h.configName(w, request.Core)
+	if !ok {
+		return
+	}
+	validator, ok := h.validator(w, name)
+	if !ok {
+		return
+	}
+	backupID := strings.TrimSpace(request.BackupID)
+	if backupID == "" {
+		writeError(w, http.StatusBadRequest, "backup_id is required")
+		return
+	}
+	newBackupID, err := h.configStore.Restore(name, backupID, validator)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"core": name, "backup_id": newBackupID, "status": "restored"})
+}
+
+func (h *Handler) decodeConfigRequest(w http.ResponseWriter, r *http.Request) (configRequest, bool) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxConfigBody)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	var request configRequest
+	if err := decodeOne(decoder, &request); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON request")
+		return request, false
+	}
+	if request.Content == "" {
+		writeError(w, http.StatusBadRequest, "config content is required")
+		return request, false
+	}
+	return request, true
+}
+
+func (h *Handler) requireConfigStore(w http.ResponseWriter) bool {
+	if h.configStore == nil {
+		writeError(w, http.StatusServiceUnavailable, "configuration storage is not configured")
+		return false
+	}
+	return true
+}
+
+func (h *Handler) configName(w http.ResponseWriter, requested string) (string, bool) {
+	name := strings.TrimSpace(requested)
+	config, ok := h.cores[name]
+	if !ok || config.Adapter == nil || config.Binary == "" {
+		writeError(w, http.StatusBadRequest, "requested core is not configured")
+		return "", false
+	}
+	if name != "mihomo" && name != "sing-box" {
+		writeError(w, http.StatusBadRequest, "unsupported core name")
+		return "", false
+	}
+	return name, true
+}
+
+func (h *Handler) validator(w http.ResponseWriter, name string) (configstore.Validator, bool) {
+	config, ok := h.cores[name]
+	if !ok || config.Adapter == nil || config.Binary == "" {
+		writeError(w, http.StatusBadRequest, "requested core is not configured")
+		return nil, false
+	}
+	return func(path string) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return config.Adapter.Validate(ctx, config.Binary, path)
+	}, true
+}
+
+func decodeOne(decoder *json.Decoder, destination any) error {
+	if err := decoder.Decode(destination); err != nil {
+		return err
+	}
+	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return errors.New("request must contain exactly one JSON value")
+	}
+	return nil
 }
 
 func writeError(w http.ResponseWriter, status int, message string) {
