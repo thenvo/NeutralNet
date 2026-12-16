@@ -17,6 +17,8 @@ This roadmap describes intentions, not completed functionality. Milestones may c
 - [ ] Add integration tests against pinned Mihomo and sing-box binaries.
 - [x] Expose lifecycle operations through an authenticated loopback API.
 - [ ] Add process supervision, crash-restart policy, and log rotation.
+- [x] Detect installed Mihomo and sing-box versions through bounded CLI calls.
+- [x] Expose core version detection through the authenticated local API.
 
 ## 0.3.0 — Configuration and subscriptions
 - [ ] Define versioned configuration schemas.
