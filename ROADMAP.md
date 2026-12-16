@@ -28,8 +28,8 @@ This roadmap describes intentions, not completed functionality. Milestones may c
 - [x] Add tests for invalid config rejection, backup, restore, and path validation.
 - [x] Expose authenticated config read/write/validate/backup/restore API routes.
 - [x] Route core process startup through managed config paths and migrate validated initial configs.
-- [ ] Add versioned config schemas and secret redaction.
-- [ ] Add versioned config schemas and secret redaction.
+- [x] Add the first versioned engine-neutral config schema and basic Mihomo/sing-box renderers.
+- [ ] Add schema-level secret redaction and encrypted credential storage.
 - [ ] Add backup retention and crash-recovery behavior.
 
 ## 0.3.0 — Configuration and subscriptions
