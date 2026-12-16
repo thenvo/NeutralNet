@@ -15,7 +15,7 @@ This roadmap describes intentions, not completed functionality. Milestones may c
 - [x] Invoke native core configuration validation before process launch.
 - [x] Add process-manager tests using a controlled helper subprocess.
 - [ ] Add integration tests against pinned Mihomo and sing-box binaries.
-- [ ] Expose lifecycle operations through an authenticated local API.
+- [x] Expose lifecycle operations through an authenticated loopback API.
 - [ ] Add process supervision, crash-restart policy, and log rotation.
 
 ## 0.3.0 — Configuration and subscriptions
