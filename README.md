@@ -65,7 +65,7 @@ go run ./cmd/neutralnet
 
 The service listens on `127.0.0.1:17890` by default and exposes `GET /healthz`. This endpoint is for local development only; do not expose the service to an untrusted network.
 
-The core process manager is currently a Go package and is not exposed through the HTTP API. It can validate a non-empty config file, invoke a core adapter's native validation command, start a real child process, capture output, and track PID and exit state. See [Core Lifecycle](docs/development/core-lifecycle.md).
+The Go control plane includes an authenticated loopback API for core status, start, and stop operations. Configure `NEUTRALNET_API_TOKEN` and the selected core binary/config paths before using it. See [Control API](docs/development/control-api.md) and [Core Lifecycle](docs/development/core-lifecycle.md).
 
 ## Security principles
 
@@ -79,7 +79,7 @@ The core process manager is currently a Go package and is not exposed through th
 
 ## Project status
 
-This project is under active design and early implementation. See [ROADMAP.md](ROADMAP.md). The current manager supports one active core process at a time. Integration against pinned Mihomo and sing-box binaries, authenticated lifecycle API, desktop UI, and Rust networking remain future work.
+This project is under active design and early implementation. See [ROADMAP.md](ROADMAP.md). The current manager supports one active core process at a time. Integration against pinned Mihomo and sing-box binaries, token rotation/audit controls, desktop UI, and Rust networking remain future work.
 
 Do not use this preview as a production VPN, firewall, or endpoint-security product.
 
