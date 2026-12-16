@@ -3,6 +3,7 @@ package subscription
 import (
 	"encoding/base64"
 	"testing"
+	"strings"
 )
 
 func TestParseURIList(t *testing.T) {
@@ -59,5 +60,15 @@ func TestParseVMess(t *testing.T) {
 	}
 	if nodes[0].Protocol != "vmess" || nodes[0].UUID != "uuid" || !nodes[0].TLS {
 		t.Fatalf("unexpected VMess node: %+v", nodes[0])
+	}
+}
+
+func TestParseErrorsDoNotEchoCredentials(t *testing.T) {
+	_, err := Parse("trojan://highly-sensitive-password@example.com")
+	if err == nil {
+		t.Fatal("expected malformed URI error")
+	}
+	if strings.Contains(err.Error(), "highly-sensitive-password") {
+		t.Fatal("parser error exposed subscription credentials")
 	}
 }
