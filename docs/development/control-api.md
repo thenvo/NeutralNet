@@ -23,6 +23,12 @@ The service refuses non-loopback listen addresses. Do not put tokens in source c
 
 `GET /api/v1/core/status`
 
+### Detect an installed core version
+
+`GET /api/v1/core/version?core=mihomo`
+
+The `core` query parameter must name a configured adapter (`mihomo` or `sing-box`). The endpoint executes that adapter's version command with a bounded timeout and returns the detected version string. It does not download or update binaries.
+
 ### Start a configured core
 
 `POST /api/v1/core/start`
