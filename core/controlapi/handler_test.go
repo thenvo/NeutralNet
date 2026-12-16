@@ -133,7 +133,6 @@ func TestVersionReturnsNotImplementedForAdapterWithoutCapability(t *testing.T) {
 	}
 }
 
-
 func TestConfigAPIValidateSaveListAndRestore(t *testing.T) {
 	configRoot := filepath.Join(t.TempDir(), "config-store")
 	store, err := configstore.New(configRoot)
