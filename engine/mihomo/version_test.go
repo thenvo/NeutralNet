@@ -4,10 +4,14 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
 func TestVersion(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fixture is Unix-specific")
+	}
 	dir := t.TempDir()
 	binary := filepath.Join(dir, "mihomo-version")
 	script := "#!/bin/sh\nprintf 'Mihomo version test-build\\n'\n"
