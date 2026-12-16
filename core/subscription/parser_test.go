@@ -31,6 +31,16 @@ func TestParseBase64Subscription(t *testing.T) {
 	}
 }
 
+func TestParseLegacyShadowsocksURI(t *testing.T) {
+	nodes, err := Parse("ss://aes-128-gcm:secret@proxy.example.com:8388#legacy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nodes[0].Method != "aes-128-gcm" || nodes[0].Password != "secret" {
+		t.Fatalf("unexpected node: %+v", nodes[0])
+	}
+}
+
 func TestParseRejectsUnsupportedAndMalformedLines(t *testing.T) {
 	if _, err := Parse("ftp://example.com:21"); err == nil {
 		t.Fatal("expected unsupported scheme error")
@@ -42,7 +52,7 @@ func TestParseRejectsUnsupportedAndMalformedLines(t *testing.T) {
 
 func TestParseVMess(t *testing.T) {
 	value := `{"ps":"vmess-node","add":"vmess.example.com","port":"443","id":"uuid","tls":"tls","sni":"sni.example.com"}`
-	raw := "vmess://" + base64.StdEncoding.EncodeToString([]byte(value))
+	raw := "vmess://" + base64.StdEncoding.EncodeToString([]byte(value)) + "#vmess-node"
 	nodes, err := Parse(raw)
 	if err != nil {
 		t.Fatal(err)
