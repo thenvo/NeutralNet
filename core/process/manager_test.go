@@ -12,7 +12,7 @@ import (
 
 type testAdapter struct{}
 
-func (testAdapter) Name() string { return "test-core" }
+func (testAdapter) Name() string                                   { return "test-core" }
 func (testAdapter) Validate(context.Context, string, string) error { return nil }
 func (testAdapter) Command(_ context.Context, _, _ string) *exec.Cmd {
 	cmd := exec.Command(os.Args[0], "-test.run=TestHelperProcess", "--", "sleep")
