@@ -12,14 +12,14 @@ import (
 const SchemaVersion = 1
 
 type Model struct {
-	SchemaVersion int          `json:"schema_version"`
-	Name          string       `json:"name,omitempty"`
-	LogLevel      string       `json:"log_level,omitempty"`
-	MixedPort     int          `json:"mixed_port,omitempty"`
-	Listen        string       `json:"listen,omitempty"`
-	AllowLAN      bool         `json:"allow_lan,omitempty"`
-	Outbounds     []Outbound   `json:"outbounds"`
-	Rules         []RouteRule  `json:"rules,omitempty"`
+	SchemaVersion int         `json:"schema_version"`
+	Name          string      `json:"name,omitempty"`
+	LogLevel      string      `json:"log_level,omitempty"`
+	MixedPort     int         `json:"mixed_port,omitempty"`
+	Listen        string      `json:"listen,omitempty"`
+	AllowLAN      bool        `json:"allow_lan,omitempty"`
+	Outbounds     []Outbound  `json:"outbounds"`
+	Rules         []RouteRule `json:"rules,omitempty"`
 	FinalOutbound string       `json:"final_outbound"`
 }
 
@@ -201,10 +201,10 @@ func (m Model) ToMihomo() ([]byte, error) {
 	rules = append(rules, "MATCH,"+mihomoTarget(m, m.FinalOutbound))
 	config := map[string]any{
 		"mixed-port": m.MixedPort,
-		"allow-lan": m.AllowLAN,
-		"mode": "rule",
-		"proxies": proxies,
-		"rules": rules,
+		"allow-lan":  m.AllowLAN,
+		"mode":       "rule",
+		"proxies":    proxies,
+		"rules":      rules,
 	}
 	if m.Listen != "" {
 		config["bind-address"] = m.Listen
@@ -271,10 +271,10 @@ func (m Model) ToSingBox() ([]byte, error) {
 		routeRules = append(routeRules, item)
 	}
 	config := map[string]any{
-		"log": map[string]any{"level": normalizeLogLevel(m.LogLevel)},
-		"inbounds": []map[string]any{},
+		"log":       map[string]any{"level": normalizeLogLevel(m.LogLevel)},
+		"inbounds":  []map[string]any{},
 		"outbounds": outbounds,
-		"route": map[string]any{"rules": routeRules, "final": m.FinalOutbound},
+		"route":     map[string]any{"rules": routeRules, "final": m.FinalOutbound},
 	}
 	if m.MixedPort > 0 {
 		listen := m.Listen
@@ -298,7 +298,6 @@ func normalizeLogLevel(level string) string {
 		return strings.ToLower(level)
 	}
 }
-
 
 // mihomoTarget maps NeutralNet's built-in outbound types to Mihomo keywords.
 func mihomoTarget(m Model, tag string) string {
