@@ -4,7 +4,7 @@
 
 NeutralNet is an open-source, cross-platform network privacy and proxy platform. It is designed around a modular control plane, pluggable proxy cores, and explicit, reversible operating-system integration.
 
-> **Status: Developer Preview / early scaffolding.** This repository is the starting point for development. Features described below are goals unless their implementation is present in source code and covered by tests.
+> **Status: Developer Preview / early scaffolding.** Features described below are goals unless their implementation is present in source code and covered by tests.
 
 ## Project goals
 
@@ -18,12 +18,12 @@ NeutralNet is an open-source, cross-platform network privacy and proxy platform.
 
 ## Architecture
 
-| Component | Responsibility | Initial implementation status |
+| Component | Responsibility | Current implementation status |
 | --- | --- | --- |
-| NeutralNet Desktop | Qt 6 / QML user interface | Scaffold planned |
-| NeutralCore | Go control service and lifecycle orchestration | Initial service scaffold |
-| NetworkEngine | Rust platform/network integration | Scaffold planned |
-| Core adapters | Mihomo and sing-box integration behind an interface | Interface planned |
+| NeutralNet Desktop | Qt 6 / QML user interface | Planned |
+| NeutralCore | Go control service and lifecycle orchestration | Health endpoint and process manager package |
+| NetworkEngine | Rust platform/network integration | Planned |
+| Core adapters | Mihomo and sing-box CLI adapters | Initial adapters implemented; real-binary integration pending |
 | LocaleGuard | Detect and protect locale preferences | Design stage |
 | AppRouter | Per-application routing | Design stage |
 | NetShield | DNS/IP/IPv6/WebRTC diagnostics | Design stage |
@@ -35,8 +35,8 @@ NeutralNet is an open-source, cross-platform network privacy and proxy platform.
 ```text
 apps/desktop/       Qt 6 / QML desktop application
 cmd/                Executable entry points
-core/               Go control-plane packages
-engine/             Proxy-core adapter interfaces and implementations
+core/               Go control-plane packages and process manager
+engine/             Mihomo and sing-box adapters
 modules/            LocaleGuard, AppRouter, NetShield, DNS and browser modules
 platform/           OS-specific integration
 network/            Rust network integration crate
@@ -49,12 +49,12 @@ tests/              Integration, end-to-end and compatibility tests
 
 ## Development prerequisites
 
-- Go 1.23 or newer (the module declares its minimum supported version).
+- Go 1.23 or newer.
 - Rust stable toolchain.
 - CMake 3.24 or newer and Qt 6 for the desktop application.
 - Git.
 
-Only the Go service is expected to build in the first scaffold. Rust and Qt targets will be brought online incrementally.
+The Go control plane currently builds independently. Rust and Qt targets will be brought online incrementally.
 
 ## Quick start
 
@@ -63,7 +63,9 @@ go test ./...
 go run ./cmd/neutralnet
 ```
 
-The service listens on `127.0.0.1:17890` by default. It exposes a basic health endpoint at `GET /healthz`. This initial endpoint is for local development only; do not expose the service to an untrusted network.
+The service listens on `127.0.0.1:17890` by default and exposes `GET /healthz`. This endpoint is for local development only; do not expose the service to an untrusted network.
+
+The core process manager is currently a Go package and is not exposed through the HTTP API. It can validate a non-empty config file, invoke a core adapter's native validation command, start a real child process, capture output, and track PID and exit state. See [Core Lifecycle](docs/development/core-lifecycle.md).
 
 ## Security principles
 
@@ -77,7 +79,9 @@ The service listens on `127.0.0.1:17890` by default. It exposes a basic health e
 
 ## Project status
 
-This project is under active design and early implementation. See [ROADMAP.md](ROADMAP.md) for planned milestones. Do not use this preview as a production VPN, firewall, or endpoint-security product.
+This project is under active design and early implementation. See [ROADMAP.md](ROADMAP.md). The current manager supports one active core process at a time. Integration against pinned Mihomo and sing-box binaries, authenticated lifecycle API, desktop UI, and Rust networking remain future work.
+
+Do not use this preview as a production VPN, firewall, or endpoint-security product.
 
 ## Contributing
 
