@@ -20,6 +20,7 @@ jobs:
           cache: false
       - name: Format check
         run: |
+          gofmt -d ./cmd ./core ./engine
           unformatted="$(gofmt -l ./cmd ./core ./engine)"
           if [ -n "$unformatted" ]; then
             echo "These Go files need gofmt:"
